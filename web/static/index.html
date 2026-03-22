@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Jarvis TTS 评测台</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #0d1117;
+  color: #e6edf3;
+  font-family: -apple-system, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  padding: 24px;
+}
+h1 { font-size: 20px; margin-bottom: 6px; }
+.sub { color: #8b949e; margin-bottom: 24px; font-size: 13px; }
+
+/* 模型加载区 */
+.model-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+.model-card {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  padding: 14px 18px;
+  min-width: 180px;
+  flex: 1;
+}
+.model-card .mname {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.model-card .mtag {
+  color: #8b949e;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.model-card .mstatus {
+  font-size: 12px;
+  margin-bottom: 10px;
+  min-height: 16px;
+  color: #8b949e;
+}
+.model-card .mstatus.ok   { color: #3fb950; }
+.model-card .mstatus.err  { color: #f85149; }
+.model-card .mstatus.busy { color: #d29922; }
+.btn-load {
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
+}
+.btn-load:disabled { opacity: .4; cursor: default; }
+
+/* 合成区 */
+.section { margin-bottom: 28px; }
+.section h2 { font-size: 13px; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+
+.custom-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.custom-row input {
+  flex: 1;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 9px 14px;
+  color: #e6edf3;
+  font-size: 14px;
+  outline: none;
+}
+.custom-row input:focus { border-color: #58a6ff; }
+.btn-all {
+  padding: 9px 20px;
+  background: #238636;
+  border: 1px solid #2ea043;
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-all:hover { background: #2ea043; }
+
+/* 测试句表格 */
+table { width: 100%; border-collapse: collapse; }
+table th {
+  background: #161b22;
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8b949e;
+  border-bottom: 1px solid #21262d;
+}
+table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #21262d;
+  vertical-align: middle;
+}
+table tr:hover td { background: #161b22; }
+.sent-text { font-size: 14px; }
+.sent-len { color: #8b949e; font-size: 11px; margin-left: 4px; }
+.group-sep td {
+  background: #0d1117;
+  color: #8b949e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-bottom: 1px solid #21262d;
+}
+
+/* 每格合成单元 */
+.cell { display: flex; flex-direction: column; gap: 6px; min-width: 130px; }
+.btn-synth {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #30363d;
+  background: #21262d;
+  color: #e6edf3;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+}
+.btn-synth:hover:not(:disabled) { background: #30363d; }
+.btn-synth:disabled { opacity: .4; cursor: default; }
+.btn-synth.loading { color: #d29922; border-color: #d29922; }
+.btn-synth.done    { border-color; }
+
+.info-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+}
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  color: #fff;
+}
+.rtf { font-size: 11px; color: #8b949e; }
+
+/* 播放按钮 */
+.btn-play {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+.btn-play:hover { opacity: .8; }
+
+/* 结果面板 */
+.result-panel {
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  padding: 20px;
+  margin-top: 28px;
+}
+.result-panel h2 { margin-bottom: 16px; font-size: 15px; }
+.result-table { width: 100%; border-collapse: collapse; }
+.result-table th, .result-table td {
+  padding: 9px 14px;
+  text-align: center;
+  border-bottom: 1px solid #21262d;
+  font-size: 13px;
+}
+.result-table th { background: #0d1117; font-size: 12px; color: #8b949e; }
+.result-table td:first-child { text-align: left; color: #8b949e; font-size: 12px; }
+.best { color: #3fb950; font-weight: 700; }
+
+/* spinner */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border: 2px solid #d29922;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+}
+</style>
+</head>
+<body>
+
+<h1>🤖 Jarvis TTS 评测台</h1>
+<p class="sub">本地中文 TTS 对比 · Piper · MeloTTS · ChatTTS</p>
+
+<!-- 模型加载 -->
+<div class="section">
+  <h2>① 加载模型</h2>
+  <div class="model-row" id="model-row"></div>
+</div>
+
+<!-- 自定义输入 -->
+<div class="section">
+  <h2>② 合成测试</h2>
+  <div class="custom-row">
+    <input id="custom-input" value="好的，我来帮你打开 GitHub。" placeholder="输入任意文本…">
+    <button class="btn-all" onclick="synthAllCustom()">▶ 全部合成</button>
+  </div>
+
+  <table id="sent-table">
+    <thead>
+      <tr>
+        <th style="width:220px">测试句</th>
+        <th id="th-piper"   style="width:150px">Piper</th>
+        <th id="th-melo"    style="width:150px">MeloTTS</th>
+        <th id="th-chattts" style="width:150px">ChatTTS</th>
+      </tr>
+    </thead>
+    <tbody id="sent-body"></tbody>
+  </table>
+</div>
+
+<!-- 对比结果 -->
+<div class="result-panel">
+  <h2>📊 延迟对比（实测）</h2>
+  <table class="result-table">
+    <thead>
+      <tr>
+        <th>指标</th>
+        <th id="rs-piper">Piper</th>
+        <th id="rs-melo">MeloTTS</th>
+        <th id="rs-chattts">ChatTTS</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>平均延迟</td>
+        <td id="avg-piper">—</td>
+        <td id="avg-melo">—</td>
+        <td id="avg-chattts">—</td>
+      </tr>
+      <tr>
+        <td>最快延迟</td>
+        <td id="min-piper">—</td>
+        <td id="min-melo">—</td>
+        <td id="min-chattts">—</td>
+      </tr>
+      <tr>
+        <td>自然度（主观）</td>
+        <td>6/10</td>
+        <td>7.5/10</td>
+        <td>8.5/10</td>
+      </tr>
+      <tr>
+        <td>流式支持</td>
+        <td>✗</td>
+        <td>✗</td>
+        <td>✗</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+// ── 配置 ──────────────────────────────────────────────
+const MODELS = [
+  { key: 'piper',   name: 'Piper',    color: '#818cf8', tag: 'baseline · 超低延迟' },
+  { key: 'melo',    name: 'MeloTTS',  color: '#22d3ee', tag: '平衡 · 轻量' },
+  { key: 'chattts', name: 'ChatTTS',  color: '#fbbf24', tag: '对话感' },
+];
+
+const SENTENCES = [
+  { group: '短句', key: 's1', text: '在的。' },
+  { group: '短句', key: 's2', text: '好的。' },
+  { group: '短句', key: 's3', text: '请说。' },
+  { group: '中句', key: 'm1', text: '好的，我来帮你打开 GitHub。' },
+  { group: '中句', key: 'm2', text: '我正在检查 OpenClaw 的连接状态。' },
+  { group: '长句', key: 'l1', text: '今天天气不错，要我帮你看一下悉尼的天气吗？' },
+];
+
+// ── 状态 ──────────────────────────────────────────────
+const loaded = {};      // key → true/false
+const results = {};     // `${sentKey}_${modelKey}` → { latencyMs, rtf, url }
+let currentAudio = null;
+
+// ── 初始化 ────────────────────────────────────────────
+async function init() {
+  renderModelCards();
+  renderTable();
+  // 查服务器模型状态
+  try {
+    const res = await fetch('/api/models');
+    const data = await res.json();
+    for (const [key, info] of Object.entries(data)) {
+      if (info.loaded) markLoaded(key);
+    }
+  } catch(e) {}
+}
+
+// ── 渲染模型卡 ────────────────────────────────────────
+function renderModelCards() {
+  const row = document.getElementById('model-row');
+  row.innerHTML = '';
+  for (const m of MODELS) {
+    const card = document.createElement('div');
+    card.className = 'model-card';
+    card.id = `card-${m.key}`;
+    card.innerHTML = `
+      <div class="mname" style="color:${m.color}">${m.name}</div>
+      <div class="mtag">${m.tag}</div>
+      <div class="mstatus" id="status-${m.key}">未加载</div>
+      <button class="btn-load" id="btnload-${m.key}"
+        style="color:${m.color};border-color:${m.color}"
+        onclick="loadModel('${m.key}')">加载模型</button>
+    `;
+    row.appendChild(card);
+  }
+}
+
+// ── 渲染句子表格 ──────────────────────────────────────
+function renderTable() {
+  const tbody = document.getElementById('sent-body');
+  tbody.innerHTML = '';
+  let lastGroup = '';
+  for (const s of SENTENCES) {
+    if (s.group !== lastGroup) {
+      lastGroup = s.group;
+      const sep = document.createElement('tr');
+      sep.className = 'group-sep';
+      sep.innerHTML = `<td colspan="4">${s.group}</td>`;
+      tbody.appendChild(sep);
+    }
+    const tr = document.createElement('tr');
+    tr.id = `row-${s.key}`;
+    let cells = `<td><span class="sent-text">${s.text}</span><span class="sent-len">${s.text.length}字</span></td>`;
+    for (const m of MODELS) {
+      const ck = `${s.key}_${m.key}`;
+      cells += `<td><div class="cell" id="cell-${ck}">
+        <button class="btn-synth" id="btn-${ck}"
+          onclick="synthesize('${s.text}','${m.key}','${ck}')"
+          ${loaded[m.key] ? '' : 'disabled'}>
+          ▶ 合成
+        </button>
+        <div class="info-row" id="info-${ck}"></div>
+      </div></td>`;
+    }
+    tr.innerHTML = cells;
+    tbody.appendChild(tr);
+  }
+}
+
+// ── 加载模型 ──────────────────────────────────────────
+async function loadModel(key) {
+  const btn = document.getElementById(`btnload-${key}`);
+  const status = document.getElementById(`status-${key}`);
+  btn.disabled = true;
+  btn.textContent = '加载中…';
+  status.className = 'mstatus busy';
+  status.textContent = '正在加载…';
+
+  try {
+    const res = await fetch(`/api/load/${key}`, { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      markLoaded(key, data.load_time_s);
+    } else {
+      status.className = 'mstatus err';
+      status.textContent = data.error || '加载失败';
+      btn.disabled = false;
+      btn.textContent = '重试';
+    }
+  } catch(e) {
+    status.className = 'mstatus err';
+    status.textContent = '请求失败: ' + e.message;
+    btn.disabled = false;
+    btn.textContent = '重试';
+  }
+}
+
+function markLoaded(key, timeSec) {
+  loaded[key] = true;
+  const btn = document.getElementById(`btnload-${key}`);
+  const status = document.getElementById(`status-${key}`);
+  if (btn) { btn.disabled = true; btn.textContent = '✓ 已就绪'; }
+  if (status) {
+    status.className = 'mstatus ok';
+    status.textContent = timeSec ? `✓ 已加载 (${timeSec}s)` : '✓ 已加载';
+  }
+  // 启用该模型所有合成按钮
+  for (const s of SENTENCES) {
+    const ck = `${s.key}_${key}`;
+    const b = document.getElementById(`btn-${ck}`);
+    if (b) b.disabled = false;
+  }
+}
+
+// ── 合成单句 ──────────────────────────────────────────
+async function synthesize(text, modelKey, ck) {
+  const btn = document.getElementById(`btn-${ck}`);
+  const info = document.getElementById(`info-${ck}`);
+  const m = MODELS.find(x => x.key === modelKey);
+
+  btn.disabled = true;
+  btn.className = 'btn-synth loading';
+  btn.innerHTML = '<span class="spinner"></span>';
+  if (info) info.innerHTML = '';
+
+  try {
+    const res = await fetch('/api/synthesize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modelKey, text }),
+    });
+    const data = await res.json();
+
+    if (data.ok) {
+      results[ck] = { latencyMs: data.latency_ms, rtf: data.rtf, url: data.audio_url };
+
+      // 延迟 badge 颜色
+      const col = data.latency_ms < 200 ? '#3fb950' : data.latency_ms < 800 ? '#d29922' : '#f85149';
+
+      if (info) info.innerHTML = `
+        <button class="btn-play" id="play-${ck}"
+          style="background:${m.color}33;color:${m.color}"
+          onclick="playAudio('${data.audio_url}','play-${ck}')">▶</button>
+        <span class="badge" style="background:${col}">${data.latency_ms}ms</span>
+        <span class="rtf">RTF ${data.rtf}</span>
+      `;
+
+      updateStats();
+
+      // 自动播放
+      playAudio(data.audio_url, `play-${ck}`);
+    } else {
+      if (info) info.innerHTML = `<span style="color:#f85149;font-size:11px">${data.error}</span>`;
+    }
+  } catch(e) {
+    if (info) info.innerHTML = `<span style="color:#f85149;font-size:11px">请求失败</span>`;
+  }
+
+  btn.className = 'btn-synth done';
+  btn.innerHTML = '↺ 重试';
+  btn.disabled = false;
+}
+
+// ── 全部合成（自定义文本）────────────────────────────
+async function synthAllCustom() {
+  const text = document.getElementById('custom-input').value.trim();
+  if (!text) return alert('请输入文本');
+  const ready = MODELS.filter(m => loaded[m.key]);
+  if (!ready.length) return alert('请先加载至少一个模型');
+  for (const m of ready) {
+    await synthesize(text, m.key, `custom_${m.key}`);
+  }
+}
+
+// ── 播放音频 ──────────────────────────────────────────
+function playAudio(url, btnId) {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+  }
+  const audio = new Audio(url);
+  currentAudio = audio;
+  audio.play().catch(e => console.warn('autoplay blocked:', e));
+
+  const btn = document.getElementById(btnId);
+  if (btn) {
+    btn.textContent = '⏸';
+    audio.onended = () => { btn.textContent = '▶'; currentAudio = null; };
+    btn.onclick = () => {
+      if (!audio.paused) {
+        audio.pause();
+        btn.textContent = '▶';
+        btn.onclick = () => playAudio(url, btnId);
+      }
+    };
+  }
+}
+
+// ── 更新统计 ──────────────────────────────────────────
+function updateStats() {
+  for (const m of MODELS) {
+    const vals = Object.entries(results)
+      .filter(([k]) => k.endsWith('_' + m.key) && !k.startsWith('custom'))
+      .map(([, v]) => v.latencyMs);
+    if (!vals.length) continue;
+    const avg = Math.round(vals.reduce((a,b) => a+b, 0) / vals.length);
+    const min = Math.round(Math.min(...vals));
+    document.getElementById(`avg-${m.key}`).textContent = avg + 'ms';
+    document.getElementById(`min-${m.key}`).textContent = min + 'ms';
+  }
+
+  // 标注最优
+  ['avg','min'].forEach(prefix => {
+    const cells = MODELS.map(m => document.getElementById(`${prefix}-${m.key}`));
+    const nums = cells.map(c => parseInt(c.textContent) || Infinity);
+    const best = Math.min(...nums);
+    cells.forEach((c, i) => {
+      c.className = nums[i] === best && best !== Infinity ? 'best' : '';
+    });
+  });
+}
+
+document.getElementById('custom-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') synthAllCustom();
+});
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+
+# Virtual environments
+venv*/
+.venv/
+env/
+ENV/
+
+# Models & large binary files
+*.onnx
+*.onnx.json
+*.pt
+*.pth
+*.bin
+*.safetensors
+pretrained_models/
+models/*.onnx
+models/*.json
+
+# Outputs
+outputs/
+*.wav
+*.mp3
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Logs
+*.log
